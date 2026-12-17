@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fak you</title>
+  <link rel="stylesheet" href="/sddf.css" />
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+  <div class="hint">Musiqa uchun ekranga bosing</div>
+  <audio id="bgMusic" src="audio.mp3" loop></audio>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const bgMusic = document.getElementById("bgMusic");
+
+    const TEXT = "FAK YOU";
+    let snowFlakes = [];
+    let textParticles = [];
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      initSnow();
+      initTextSnow();
+    }
+
+    function initSnow() {
+      snowFlakes = [];
+      const count = Math.floor((canvas.width * canvas.height) / 4500);
+      for (let i = 0; i < count; i++) {
+        snowFlakes.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 1.8 + 0.5,
+          vy: Math.random() * 1.2 + 0.4,
+          vx: (Math.random() - 0.5) * 0.4,
+          alpha: Math.random() * 0.7 + 0.2
+        });
+      }
+    }
+
+    function initTextSnow() {
+      textParticles = [];
+      const offCanvas = document.createElement("canvas");
+      const offCtx = offCanvas.getContext("2d");
+      offCanvas.width = canvas.width;
+      offCanvas.height = canvas.height;
+
+      const fontSize = Math.min(canvas.width * 0.14, 150);
+      offCtx.fillStyle = "#ffffff";
+      offCtx.font = `300 ${fontSize}px system-ui, -apple-system, sans-serif`;
+      offCtx.textAlign = "center";
+      offCtx.textBaseline = "middle";
+      offCtx.fillText(TEXT, offCanvas.width / 2, offCanvas.height / 2);
+
+      const imageData = offCtx.getImageData(0, 0, offCanvas.width, offCanvas.height).data;
+      const step = Math.max(3, Math.floor(fontSize / 42));
+
+      for (let y = 0; y < offCanvas.height; y += step) {
+        for (let x = 0; x < offCanvas.width; x += step) {
+          const alpha = imageData[(y * offCanvas.width + x) * 4 + 3];
+          if (alpha > 128 && Math.random() < 0.72) {
+            textParticles.push({
+              x: x + (Math.random() - 0.5) * 2.5,
+              y: y + (Math.random() - 0.5) * 2.5,
+              r: Math.random() * 1.4 + 0.5,
+              delay: Math.random() * 520,
+              alpha: 0,
+              maxAlpha: Math.random() * 0.65 + 0.35
+            });
+          }
+        }
+      }
+    }
+
+    let frame = 0;
+
+    function animate() {
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      for (const s of snowFlakes) {
+        s.y += s.vy;
+        s.x += s.vx;
+        if (s.y > canvas.height) {
+          s.y = -5;
+          s.x = Math.random() * canvas.width;
+        }
+        if (s.x > canvas.width) s.x = 0;
+        if (s.x < 0) s.x = canvas.width;
+
+        ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (const p of textParticles) {
+        if (frame > p.delay && p.alpha < p.maxAlpha) {
+          p.alpha += 0.015;
+        }
+        if (p.alpha > 0) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      frame++;
+      requestAnimationFrame(animate);
+    }
+
+    document.addEventListener("click", () => {
+      bgMusic.play().catch(() => {});
+    }, { once: true });
+
+    window.addEventListener("resize", () => {
+      frame = 0;
+      resize();
+    });
+
+    resize();
+    animate();
+  </script>
+</body>
+</html>
